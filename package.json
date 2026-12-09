@@ -28,7 +28,7 @@
 		"@kekkon-nexus/config": "catalog:",
 		"@types/bun": "catalog:",
 		"@types/node": "catalog:",
-		"naga-wasm": "workspace:*",
+		"naga-wasm": "workspace:",
 		"tombi": "catalog:",
 		"v8r": "catalog:",
 		"vite": "catalog:",
