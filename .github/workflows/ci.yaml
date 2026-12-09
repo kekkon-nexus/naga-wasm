@@ -11,22 +11,6 @@ permissions:
   contents: read
 
 jobs:
-  lint:
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions-rust-lang/setup-rust-toolchain@v2
-        with:
-          rustflags: ""
-      - uses: oven-sh/setup-bun@v2
-      - run: bun ci
-
-      - run: bun vp run check:rust
-      - run: bun vp run check:toml
-      - run: bun vp run check:schema
-
   qc:
     runs-on: ubuntu-latest
 
@@ -56,9 +40,14 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun ci
 
-      - run: bun run build
-      - run: bun vp check
-      - run: bun vp test run
+      - parallel:
+          - run: bun run build
+          - run: bun vp run check:rust
+          - run: bun vp run check:toml
+          - run: bun vp run check:schema
+      - parallel:
+          - run: bun vp check
+          - run: bun vp test run
 
       - run: bun run pack
       - run: echo "naga_bg.wasm $(stat -c %s npm/dist/wasm/naga_bg.wasm) bytes, $(gzip -9c npm/dist/wasm/naga_bg.wasm | wc -c) gzipped" >> "$GITHUB_STEP_SUMMARY"
