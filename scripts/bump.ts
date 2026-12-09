@@ -18,6 +18,6 @@ const output = await $`bun pm version ${input} --no-git-tag-version`
 const version = output.trim().slice(1);
 const message = `build(release): ${version}\n\nBundles naga ${nagaVersion}.`;
 
-await $`bun install`;
+await $`bun install --ignore-scripts`;
 await $`git commit -am ${message}`;
 await $`git tag -m ${message} v${version}`;
