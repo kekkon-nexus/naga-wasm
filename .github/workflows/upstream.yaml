@@ -9,6 +9,7 @@ jobs:
   upstream:
     permissions:
       actions: write
+      checks: write
       contents: write
       pull-requests: write
 
@@ -38,7 +39,31 @@ jobs:
           title: "build(deps): bump naga to ${{ steps.check.outputs.version }}"
           labels: ${{ steps.check.outputs.kind == 'major' && 'upstream-major' || '' }}
       - if: contains(fromJSON('["created", "updated"]'), steps.pr.outputs.pull-request-operation)
-        run: gh workflow run ci.yaml --ref "$BRANCH"
+        id: dispatch
+        run: gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yaml/dispatches" -f ref="$BRANCH" --jq '"id=\(.workflow_run_id)\nurl=\(.html_url)"' >> "$GITHUB_OUTPUT"
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ steps.pr.outputs.pull-request-branch }}
+
+      - if: steps.dispatch.outputs.id
+        id: ci
+        run: gh api "repos/$GITHUB_REPOSITORY/check-runs" -f name=CI -f head_sha="$SHA" -f status=in_progress -f details_url="$URL" --jq '"id=\(.id)"' >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.pr.outputs.pull-request-head-sha }}
+          URL: ${{ steps.dispatch.outputs.url }}
+
+      - if: steps.ci.outputs.id
+        id: watch
+        continue-on-error: true
+        run: gh run watch "$RUN" --exit-status > /dev/null
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ steps.dispatch.outputs.id }}
+
+      - if: always() && steps.ci.outputs.id
+        run: gh api -X PATCH "repos/$GITHUB_REPOSITORY/check-runs/$CHECK" -f status=completed -f conclusion="$CONCLUSION"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECK: ${{ steps.ci.outputs.id }}
+          CONCLUSION: ${{ steps.watch.outcome == 'success' && 'success' || steps.watch.outcome == 'failure' && 'failure' || 'cancelled' }}
