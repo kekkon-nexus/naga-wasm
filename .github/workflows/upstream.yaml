@@ -40,7 +40,7 @@ jobs:
           labels: ${{ steps.check.outputs.kind == 'major' && 'upstream-major' || '' }}
       - if: contains(fromJSON('["created", "updated"]'), steps.pr.outputs.pull-request-operation)
         id: dispatch
-        run: gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yaml/dispatches" -f ref="$BRANCH" -F return_run_details=true --jq '"id=\(.workflow_run_id)\nurl=\(.html_url)"' >> "$GITHUB_OUTPUT"
+        run: gh api -H "X-GitHub-Api-Version: 2026-03-10" "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yaml/dispatches" -f ref="$BRANCH" --jq '"id=\(.workflow_run_id)\nurl=\(.html_url)"' >> "$GITHUB_OUTPUT"
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ steps.pr.outputs.pull-request-branch }}
