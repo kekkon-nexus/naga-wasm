@@ -8,7 +8,7 @@
 			"@commitlint/cli": "^21.3.0",
 			"@kekkon-nexus/config": "^4.4.1",
 			"@types/bun": "^1.4.5",
-			"@types/node": "^24.19.4",
+			"@types/node": "^25.9.12",
 			"tombi": "^1.11.4",
 			"v8r": "^6.1.0",
 			"vite": "npm:@voidzero-dev/vite-plus-core@^8.4.2000",
