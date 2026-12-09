@@ -40,8 +40,5 @@
 	},
 	"scripts": {
 		"prepack": "bun scripts/build.ts"
-	},
-	"engines": {
-		"node": ">=24.12"
 	}
 }
