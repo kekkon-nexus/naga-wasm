@@ -14,7 +14,7 @@ import {
 	writeSpirv,
 	writeWgsl,
 } from "naga-wasm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 const fixture = (name: string) =>
 	readFileSync(new URL(`fixtures/${name}`, import.meta.url), "utf8");

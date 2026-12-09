@@ -5,29 +5,29 @@
 	],
 	"type": "module",
 	"scripts": {
-		"prepare": "lefthook install",
+		"prepare": "vp config",
 		"build": "bun npm/scripts/build.ts",
 		"clean": "rm -rf npm/dist npm/*.tsbuildinfo npm/LICENSE-* npm/README.md",
 		"pack": "bun pm pack --cwd npm --destination ..",
-		"bump": "bun scripts/bump.ts",
-		"check": "lefthook run check",
-		"fix": "lefthook run fix",
-		"test": "lefthook run test"
+		"bump": "bun scripts/bump.ts"
 	},
 	"devDependencies": {
-		"@commitlint/cli": "^21.2.2",
-		"@kekkon-nexus/config": "^3.1.2",
+		"@commitlint/cli": "^21.3.0",
+		"@kekkon-nexus/config": "^4.4.1",
 		"@types/bun": "^1.4.2",
 		"@types/node": "^24.13.5",
-		"lefthook": "^2.1.14",
 		"naga-wasm": "workspace:*",
-		"oxfmt": "^0.68.0",
-		"oxlint": "^1.83.0",
-		"oxlint-tsgolint": "^7.0.2001",
 		"tombi": "^1.5.5",
-		"typescript": "^7.0.2",
 		"v8r": "^6.1.0",
-		"vite": "^8.3.0",
-		"vitest": "^5.0.1"
+		"vite": "catalog:",
+		"vite-plus": "catalog:"
+	},
+	"overrides": {
+		"vite": "catalog:",
+		"vitest": "5.1.2"
+	},
+	"catalog": {
+		"vite": "npm:@voidzero-dev/vite-plus-core@^8.4.2000",
+		"vite-plus": "^1.10.0"
 	}
 }

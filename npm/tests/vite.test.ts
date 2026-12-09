@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 
 import { build, type Rolldown } from "vite";
-import { expect, it } from "vitest";
+import { expect, it } from "vite-plus/test";
 
 it("bundles the browser entry with its wasm", async () => {
 	const result = (await build({
