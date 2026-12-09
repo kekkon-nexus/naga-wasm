@@ -35,8 +35,8 @@ jobs:
       - run: bun ci
 
       - run: bun run build
-      - run: bun run check
-      - run: bunx vitest run
+      - run: bun vp run check
+      - run: bun vp test run
 
       - run: bun run pack
       - run: echo "naga_bg.wasm $(stat -c %s npm/dist/wasm/naga_bg.wasm) bytes, $(gzip -9c npm/dist/wasm/naga_bg.wasm | wc -c) gzipped" >> "$GITHUB_STEP_SUMMARY"

@@ -27,7 +27,7 @@ jobs:
       - run: bun scripts/bump.ts "$VERSION"
         env:
           VERSION: ${{ inputs.version }}
-          LEFTHOOK: 0
+          VP_GIT_HOOKS: 0
       - run: git push --follow-tags
 
       # tags pushed with GITHUB_TOKEN do not trigger workflows, dispatch is the exception
