@@ -8,6 +8,7 @@ on:
 jobs:
   upstream:
     permissions:
+      actions: write
       contents: write
       pull-requests: write
 
@@ -28,6 +29,7 @@ jobs:
         run: cargo update --package naga
 
       - if: steps.check.outputs.version
+        id: pr
         uses: peter-evans/create-pull-request@v8
         with:
           sign-commits: true
@@ -35,3 +37,8 @@ jobs:
           commit-message: "build(deps): bump naga to ${{ steps.check.outputs.version }}"
           title: "build(deps): bump naga to ${{ steps.check.outputs.version }}"
           labels: ${{ steps.check.outputs.kind == 'major' && 'upstream-major' || '' }}
+      - if: contains(fromJSON('["created", "updated"]'), steps.pr.outputs.pull-request-operation)
+        run: gh workflow run ci.yaml --ref "$BRANCH"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.pr.outputs.pull-request-branch }}
