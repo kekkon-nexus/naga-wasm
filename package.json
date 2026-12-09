@@ -23,8 +23,7 @@
 		"vite-plus": "catalog:"
 	},
 	"overrides": {
-		"vite": "catalog:",
-		"vitest": "5.1.2"
+		"vite": "catalog:"
 	},
 	"catalog": {
 		"vite": "npm:@voidzero-dev/vite-plus-core@^8.4.2000",
