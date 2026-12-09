@@ -30,6 +30,7 @@ jobs:
       - if: steps.check.outputs.version
         uses: peter-evans/create-pull-request@v8
         with:
+          sign-commits: true
           branch: upstream/naga-${{ steps.check.outputs.version }}
           commit-message: "build(deps): bump naga to ${{ steps.check.outputs.version }}"
           title: "build(deps): bump naga to ${{ steps.check.outputs.version }}"
