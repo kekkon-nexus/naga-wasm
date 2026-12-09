@@ -39,6 +39,7 @@
 		"access": "public"
 	},
 	"scripts": {
-		"prepack": "bun scripts/build.ts"
+		"build": "vp pack --filter .",
+		"prepack": "bun run build"
 	}
 }
