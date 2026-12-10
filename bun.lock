@@ -17,7 +17,7 @@
     },
     "npm": {
       "name": "naga-wasm",
-      "version": "31.0.0",
+      "version": "31.1.0",
     },
   },
   "overrides": {
