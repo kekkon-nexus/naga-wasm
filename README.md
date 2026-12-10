@@ -47,8 +47,12 @@ const { code, reflection } = translate({
 });
 ```
 
-`parseOptions` takes the frontend's options and `writeOptions` the backend's,
-as listed below. The result is the same as the backend's writer.
+`parseOptions` holds the frontend's options and `writeOptions` the backend's,
+both listed under [Frontends](#frontends) and [Backends](#backends). Only GLSL
+needs `parseOptions`.
+
+`translate` returns what the backend's writer returns: a `string` for WGSL, a
+`Uint32Array` for SPIR-V, and `{ code, reflection }` for GLSL, HLSL and MSL.
 
 ## Handles
 
@@ -73,55 +77,89 @@ Handles hold WebAssembly memory. Release them with `using` or `free()`.
 
 ### Frontends
 
-- `parseWgsl(source)`
-- `parseGlsl(source, { stage, defines? })`
-- `parseSpirv(words)`, with `words` as a `Uint8Array` or `Uint32Array`
+Each frontend returns a `Module`. `validate(module)` checks it and returns the
+`ModuleInfo` every writer takes alongside it.
 
-Each returns a `Module`. `validate(module)` returns the `ModuleInfo` every
-writer takes.
+| Function                     | Input                                            |
+| ---------------------------- | ------------------------------------------------ |
+| `parseWgsl(source)`          | WGSL source as a `string`                        |
+| `parseGlsl(source, options)` | GLSL source as a `string`                        |
+| `parseSpirv(words)`          | SPIR-V binary as a `Uint8Array` or `Uint32Array` |
+
+`parseGlsl` options:
+
+| Option    | Effect                                      |
+| --------- | ------------------------------------------- |
+| `stage`   | `"vertex"`, `"fragment"` or `"compute"`     |
+| `defines` | Preprocessor defines as `{ NAME: "value" }` |
 
 ### Backends
 
-Options mirror naga's in camelCase and keep naga's defaults.
+Options mirror naga's in camelCase and keep naga's defaults. A flag left out
+keeps its default, so `flags: { forcePointSize: true }` only turns that one
+on.
 
-`writeWgsl(module, info, options?)` returns a `string`.
+#### `writeWgsl(module, info, options?)`
 
-- `flags.explicitTypes`
+Returns a `string`.
 
-`writeGlsl(module, info, options)` returns `{ code, reflection }`.
+| Option                | Default | Effect                                      |
+| --------------------- | ------- | ------------------------------------------- |
+| `flags.explicitTypes` | `false` | Annotate every type instead of inferring it |
 
-- `version`: `"330"`, `"300 es"` and so on
-- `stage` and `entryPoint`: the one entry point to write
-- `bindingMap`: explicit `layout(binding = N)` slots, see
-  [GLSL reflection](#glsl)
-- `zeroInitializeWorkgroupMemory`, default `true`
-- `multiview`: the view count
-- `flags.adjustCoordinateSpace` (default `true`), `flags.forcePointSize`,
-  `flags.textureShadowLod`, `flags.drawParameters`, `flags.includeUnusedItems`
+#### `writeGlsl(module, info, options)`
 
-`writeHlsl(module, info, options?)` returns `{ code, reflection }`.
+Returns `{ code, reflection }`.
 
-- `shaderModel`: `"5_0"` to `"6_9"`, default `"5_1"`
-- `stage` and `entryPoint`: write only this entry point
-- `zeroInitializeWorkgroupMemory`, `restrictIndexing`, `forceLoopBounding`,
-  all default `true`
+| Option                          | Default | Effect                                                                      |
+| ------------------------------- | ------- | --------------------------------------------------------------------------- |
+| `version`                       |         | Target version, e.g. `"330"` or `"300 es"`                                  |
+| `stage`, `entryPoint`           |         | The entry point to write; GLSL holds one per output                         |
+| `bindingMap`                    |         | `layout(binding = N)` slots, see [GLSL reflection](#glsl)                   |
+| `zeroInitializeWorkgroupMemory` | `true`  | Zero workgroup variables at the start of compute shaders, as WGSL requires  |
+| `multiview`                     |         | How many views to render to                                                 |
+| `flags.adjustCoordinateSpace`   | `true`  | Flip output Y and extend Z from (0, 1) to (-1, 1)                           |
+| `flags.forcePointSize`          | `false` | Write `gl_PointSize`, needed to draw points                                 |
+| `flags.textureShadowLod`        | `false` | Use `GL_EXT_texture_shadow_lod` for shadow sampling                         |
+| `flags.drawParameters`          | `false` | Use `ARB_shader_draw_parameters` for base vertex, base instance and draw ID |
+| `flags.includeUnusedItems`      | `false` | Keep globals, constants and functions the entry point doesn't use           |
 
-`writeMsl(module, info, options?)` returns `{ code, reflection }`.
+#### `writeHlsl(module, info, options?)`
 
-- `langVersion`: `[major, minor]`, default `[1, 0]`
-- `stage` and `entryPoint`: write only this entry point
-- `zeroInitializeWorkgroupMemory`, `forceLoopBounding`, both default `true`
-- `allowAndForcePointSize`
+Returns `{ code, reflection }`.
 
-`writeSpirv(module, info, options?)` returns a `Uint32Array`.
+| Option                          | Default | Effect                                                                     |
+| ------------------------------- | ------- | -------------------------------------------------------------------------- |
+| `shaderModel`                   | `"5_1"` | Target shader model, `"5_0"` to `"6_9"`                                    |
+| `stage`, `entryPoint`           |         | Write only this entry point instead of all of them                         |
+| `zeroInitializeWorkgroupMemory` | `true`  | Zero workgroup variables at the start of compute shaders, as WGSL requires |
+| `restrictIndexing`              | `true`  | Clamp vector, matrix and array indices to their bounds                     |
+| `forceLoopBounding`             | `true`  | Add a counter to every loop so the compiler can't assume it never ends     |
 
-- `langVersion`: `[major, minor]`, default `[1, 0]`
-- `flags.adjustCoordinateSpace`, `flags.labelVaryings` and
-  `flags.clampFragDepth` (all default `true`), `flags.forcePointSize`,
-  `flags.debug`
+#### `writeMsl(module, info, options?)`
 
-A flag left out keeps its default, so `flags: { forcePointSize: true }` only
-turns that one on.
+Returns `{ code, reflection }`.
+
+| Option                          | Default  | Effect                                                                     |
+| ------------------------------- | -------- | -------------------------------------------------------------------------- |
+| `langVersion`                   | `[1, 0]` | Target Metal version as `[major, minor]`                                   |
+| `stage`, `entryPoint`           |          | Write only this entry point instead of all of them                         |
+| `zeroInitializeWorkgroupMemory` | `true`   | Zero workgroup variables at the start of compute shaders, as WGSL requires |
+| `forceLoopBounding`             | `true`   | Add a counter to every loop so the compiler can't assume it never ends     |
+| `allowAndForcePointSize`        | `false`  | Write `[[point_size]]` from vertex shaders, needed to draw points          |
+
+#### `writeSpirv(module, info, options?)`
+
+Returns a `Uint32Array`.
+
+| Option                        | Default  | Effect                                                       |
+| ----------------------------- | -------- | ------------------------------------------------------------ |
+| `langVersion`                 | `[1, 0]` | Target SPIR-V version as `[major, minor]`                    |
+| `flags.adjustCoordinateSpace` | `true`   | Flip output Y                                                |
+| `flags.labelVaryings`         | `true`   | Name the input and output locations                          |
+| `flags.clampFragDepth`        | `true`   | Clamp fragment depth output between 0 and 1                  |
+| `flags.forcePointSize`        | `false`  | Write `PointSize` from vertex shaders, needed to draw points |
+| `flags.debug`                 | `false`  | Add debug labels for everything                              |
 
 ## Reflection
 
@@ -132,6 +170,12 @@ uniform buffers in blocks, all with generated names. `reflection` maps them
 back to their WGSL bindings, so a WebGL host can look up uniform locations:
 
 ```ts
+const { code, reflection } = writeGlsl(module, info, {
+	version: "300 es",
+	stage: "fragment",
+	entryPoint: "fs_main",
+});
+
 reflection.textures;
 // { _group_1_binding_0_fs: { texture: { group: 1, binding: 0 }, sampler: { group: 1, binding: 1 } } }
 reflection.uniforms;
@@ -151,8 +195,9 @@ writeGlsl(module, info, {
 
 ### HLSL and MSL
 
-`reflection.entryPoints` maps each written WGSL entry point to its name in the
-output, or to an error when naga couldn't write it:
+`reflection.entryPoints` maps each WGSL entry point to its name in the output,
+or to an error when naga couldn't write it. With `stage` and `entryPoint` set,
+it only holds that one.
 
 ```ts
 writeMsl(module, info).reflection.entryPoints;
