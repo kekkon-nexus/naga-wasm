@@ -36,25 +36,29 @@ describe("backends", () => {
 				version: "300 es",
 				stage: "vertex",
 				entryPoint: "vs_main",
-			}),
+			}).code,
 		).toMatchSnapshot();
 		expect(
 			writeGlsl(module, info, {
 				version: "330",
 				stage: "fragment",
 				entryPoint: "fs_main",
-			}),
+			}).code,
 		).toMatchSnapshot();
 	});
 
 	it("writes hlsl", () => {
-		expect(writeHlsl(module, info)).toMatchSnapshot();
-		expect(writeHlsl(module, info, { shaderModel: "6_0" })).toMatchSnapshot();
+		expect(writeHlsl(module, info).code).toMatchSnapshot();
+		expect(
+			writeHlsl(module, info, { shaderModel: "6_0" }).code,
+		).toMatchSnapshot();
 	});
 
 	it("writes msl", () => {
-		expect(writeMsl(module, info)).toMatchSnapshot();
-		expect(writeMsl(module, info, { langVersion: [2, 1] })).toMatchSnapshot();
+		expect(writeMsl(module, info).code).toMatchSnapshot();
+		expect(
+			writeMsl(module, info, { langVersion: [2, 1] }).code,
+		).toMatchSnapshot();
 	});
 
 	it("writes spirv that parses back", () => {
@@ -75,7 +79,6 @@ describe("glsl reflection", () => {
 			version: "300 es",
 			stage: "fragment",
 			entryPoint: "fs_main",
-			reflect: true,
 		});
 		expect(reflection).toMatchSnapshot();
 		for (const name of [
@@ -87,7 +90,7 @@ describe("glsl reflection", () => {
 	});
 
 	it("applies the binding map", () => {
-		const code = writeGlsl(module, info, {
+		const { code } = writeGlsl(module, info, {
 			version: "310 es",
 			stage: "fragment",
 			entryPoint: "fs_main",
@@ -106,8 +109,8 @@ describe("entry point reflection", () => {
 	const info = validate(module);
 
 	it.each([
-		["hlsl", () => writeHlsl(module, info, { reflect: true })],
-		["msl", () => writeMsl(module, info, { reflect: true })],
+		["hlsl", () => writeHlsl(module, info)],
+		["msl", () => writeMsl(module, info)],
 	])("maps %s entry point names", (_, write) => {
 		const { entryPoints } = write().reflection;
 		expect(entryPoints).toHaveProperty("vs_main.name");
@@ -124,7 +127,7 @@ describe("writer flags", () => {
 			stage: "vertex",
 			entryPoint: "vs_main",
 			flags,
-		});
+		}).code;
 
 	it("overrides glsl defaults", () => {
 		expect(vertex()).toContain("gl_Position.yz");
@@ -178,7 +181,7 @@ describe("translate", () => {
 	it("matches the handle api", () => {
 		const module = parseWgsl(triangle);
 		expect(translate({ from: "wgsl", to: "hlsl", source: triangle })).toBe(
-			writeHlsl(module, validate(module)),
+			writeHlsl(module, validate(module)).code,
 		);
 	});
 
