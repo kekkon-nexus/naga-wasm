@@ -71,17 +71,17 @@ const hlsl = writeHlsl(module, info, { shaderModel: "6_0" }).code;
 
 Handles hold WebAssembly memory. Release them with `using` or `free()`.
 
-| Function                                                                       | Returns                |
-| ------------------------------------------------------------------------------ | ---------------------- |
-| `parseWgsl(source)`                                                            | `Module`               |
-| `parseGlsl(source, { stage, defines? })`                                       | `Module`               |
-| `parseSpirv(words)`                                                            | `Module`               |
-| `validate(module)`                                                             | `ModuleInfo`           |
-| `writeWgsl(module, info, { flags? })`                                          | `string`               |
-| `writeGlsl(module, info, { version, stage, entryPoint, bindingMap?, flags? })` | `{ code, reflection }` |
-| `writeHlsl(module, info, { shaderModel? })`                                    | `{ code, reflection }` |
-| `writeMsl(module, info, { langVersion? })`                                     | `{ code, reflection }` |
-| `writeSpirv(module, info, { flags? })`                                         | `Uint32Array`          |
+| Function                                                                                                                   | Returns                |
+| -------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| `parseWgsl(source)`                                                                                                        | `Module`               |
+| `parseGlsl(source, { stage, defines? })`                                                                                   | `Module`               |
+| `parseSpirv(words)`                                                                                                        | `Module`               |
+| `validate(module)`                                                                                                         | `ModuleInfo`           |
+| `writeWgsl(module, info, { flags? })`                                                                                      | `string`               |
+| `writeGlsl(module, info, { version, stage, entryPoint, bindingMap?, zeroInitializeWorkgroupMemory?, multiview?, flags? })` | `{ code, reflection }` |
+| `writeHlsl(module, info, { shaderModel? })`                                                                                | `{ code, reflection }` |
+| `writeMsl(module, info, { langVersion? })`                                                                                 | `{ code, reflection }` |
+| `writeSpirv(module, info, { flags? })`                                                                                     | `Uint32Array`          |
 
 `parseSpirv` accepts a `Uint8Array` or `Uint32Array`.
 

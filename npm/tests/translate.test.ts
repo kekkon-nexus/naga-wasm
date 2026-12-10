@@ -153,6 +153,37 @@ describe("writer flags", () => {
 	});
 });
 
+describe("writer options", () => {
+	const compute = parseWgsl(
+		"var<workgroup> data: array<f32, 4>;\n@compute @workgroup_size(4) fn main(@builtin(local_invocation_index) i: u32) { data[i] = 1.0; }",
+	);
+	const computeInfo = validate(compute);
+
+	it("zero initializes glsl workgroup memory", () => {
+		const glsl = (zeroInitializeWorkgroupMemory?: boolean) =>
+			writeGlsl(compute, computeInfo, {
+				version: "310 es",
+				stage: "compute",
+				entryPoint: "main",
+				zeroInitializeWorkgroupMemory,
+			}).code;
+		expect(glsl()).toContain("data = float[4](0.0, 0.0, 0.0, 0.0);");
+		expect(glsl(false)).not.toContain("data = float[4](0.0, 0.0, 0.0, 0.0);");
+	});
+
+	it("writes glsl multiview", () => {
+		const module = parseWgsl(triangle);
+		expect(
+			writeGlsl(module, validate(module), {
+				version: "310 es",
+				stage: "vertex",
+				entryPoint: "vs_main",
+				multiview: 2,
+			}).code,
+		).toContain("#extension GL_EXT_multiview : require");
+	});
+});
+
 describe("frontends", () => {
 	it("accepts undefined defines", () => {
 		expect(() =>
