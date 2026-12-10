@@ -5,6 +5,7 @@ import type {
 	GlslWriteOptions,
 	HlslOutput,
 	HlslWriteOptions,
+	InitInput,
 	Module,
 	ModuleInfo,
 	MslOutput,
@@ -13,7 +14,6 @@ import type {
 	WgslWriteOptions,
 } from "./wasm/naga.js";
 
-export { default as init } from "./wasm/naga.js";
 export type {
 	EntryPointReflection,
 	GlslOutput,
@@ -33,6 +33,12 @@ export type {
 	WgslWriteOptions,
 } from "./wasm/naga.js";
 export { nagaVersion } from "./version.js";
+
+export async function init(input?: InitInput | Promise<InitInput>) {
+	await wasm.default(
+		input === undefined ? undefined : { module_or_path: input },
+	);
+}
 
 export type NagaErrorKind = "parse" | "validation" | "write";
 

@@ -45,7 +45,7 @@ await init();
 handle. To host it yourself, pass a URL, `Response` or bytes:
 
 ```ts
-await init({ module_or_path: new URL("/naga_bg.wasm", location.href) });
+await init(new URL("/naga_bg.wasm", location.href));
 ```
 
 The binary is exported as `naga-wasm/naga_bg.wasm`.
