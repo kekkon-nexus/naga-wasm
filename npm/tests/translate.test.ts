@@ -188,7 +188,7 @@ describe("translate", () => {
 				from: "glsl",
 				to: "wgsl",
 				source: color,
-				parse: { stage: "fragment" },
+				parseOptions: { stage: "fragment" },
 			}),
 		).toMatchSnapshot();
 	});
