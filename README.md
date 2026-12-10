@@ -24,7 +24,7 @@ npm install naga-wasm
 ```ts
 import { translate } from "naga-wasm";
 
-const glsl = translate({
+const { code } = translate({
 	from: "wgsl",
 	to: "glsl",
 	source: wgsl,
@@ -129,7 +129,7 @@ reflection.entryPoints;
 // { vs_main: { name: "vs_main" }, fs_main: { name: "fs_main" } }
 ```
 
-`translate` returns only the code.
+`translate` returns the same output as the writer for its target.
 
 ### Writer flags
 
