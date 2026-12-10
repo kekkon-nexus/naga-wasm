@@ -38,9 +38,19 @@ export interface GlslWriteOptions {
 	};
 }
 
-export interface HlslWriteOptions {
+export type EntryPointSelection =
+	| { stage: ShaderStage; entryPoint: string }
+	| { stage?: undefined; entryPoint?: undefined };
+
+export type HlslWriteOptions = EntryPointSelection & {
 	shaderModel?: "5_0" | "5_1" | "6_0" | "6_1" | "6_2" | "6_3" | "6_4" | "6_5" | "6_6" | "6_7" | "6_8" | "6_9";
-}
+	/** @default true */
+	zeroInitializeWorkgroupMemory?: boolean;
+	/** @default true */
+	restrictIndexing?: boolean;
+	/** @default true */
+	forceLoopBounding?: boolean;
+};
 
 export interface MslWriteOptions {
 	langVersion?: [major: number, minor: number];
@@ -162,6 +172,11 @@ impl GlslFlags {
 #[serde(rename_all = "camelCase")]
 pub struct HlslWriteOptions {
     pub shader_model: Option<String>,
+    pub zero_initialize_workgroup_memory: Option<bool>,
+    pub restrict_indexing: Option<bool>,
+    pub force_loop_bounding: Option<bool>,
+    pub stage: Option<Stage>,
+    pub entry_point: Option<String>,
 }
 
 #[derive(Deserialize, Default)]
@@ -199,6 +214,17 @@ impl SpirvFlags {
                 flags.set(flag, value);
             }
         }
+    }
+}
+
+pub fn entry_point(
+    stage: Option<Stage>,
+    name: Option<String>,
+) -> Result<Option<(upstream::ShaderStage, String)>, JsError> {
+    match (stage, name) {
+        (Some(stage), Some(name)) => Ok(Some((stage.into(), name))),
+        (None, None) => Ok(None),
+        _ => Err(JsError::new("stage and entryPoint must be set together")),
     }
 }
 

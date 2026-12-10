@@ -29,6 +29,17 @@ fn options<T: DeserializeOwned + Default>(
     Ok(options.unwrap_or_default())
 }
 
+fn selected<'a>(
+    module: &'a upstream::Module,
+    entry_point: &'a Option<(upstream::ShaderStage, String)>,
+) -> impl Iterator<Item = &'a upstream::EntryPoint> {
+    module.entry_points.iter().filter(move |candidate| {
+        entry_point.as_ref().is_none_or(|(stage, name)| {
+            candidate.stage == *stage && candidate.name == *name
+        })
+    })
+}
+
 #[wasm_bindgen(js_name = parseWgsl)]
 pub fn parse_wgsl(source: String) -> Result<Module, JsError> {
     match upstream::front::wgsl::parse_str(&source) {
@@ -152,12 +163,41 @@ pub fn write_hlsl(
     if let Some(model) = options.shader_model {
         hlsl_options.shader_model = options::shader_model(&model)?;
     }
+    for (field, value) in [
+        (
+            &mut hlsl_options.zero_initialize_workgroup_memory,
+            options.zero_initialize_workgroup_memory,
+        ),
+        (
+            &mut hlsl_options.restrict_indexing,
+            options.restrict_indexing,
+        ),
+        (
+            &mut hlsl_options.force_loop_bounding,
+            options.force_loop_bounding,
+        ),
+    ] {
+        if let Some(value) = value {
+            *field = value;
+        }
+    }
+    let pipeline_options = hlsl::PipelineOptions {
+        entry_point: options::entry_point(options.stage, options.entry_point)?,
+        ..Default::default()
+    };
     let mut code = String::new();
-    let reflection =
-        hlsl::Writer::new(&mut code, &hlsl_options, &Default::default())
-            .write(&module.module, &info.0, None)?;
-    EntryPointOutput::new(code, &module.module, reflection.entry_point_names)
-        .into_js()
+    let reflection = hlsl::Writer::new(
+        &mut code,
+        &hlsl_options,
+        &pipeline_options,
+    )
+    .write(&module.module, &info.0, None)?;
+    EntryPointOutput::new(
+        code,
+        selected(&module.module, &pipeline_options.entry_point),
+        reflection.entry_point_names,
+    )
+    .into_js()
 }
 
 #[wasm_bindgen(js_name = writeMsl, unchecked_return_type = "MslOutput")]
@@ -178,8 +218,12 @@ pub fn write_msl(
         &msl_options,
         &Default::default(),
     )?;
-    EntryPointOutput::new(code, &module.module, info.entry_point_names)
-        .into_js()
+    EntryPointOutput::new(
+        code,
+        module.module.entry_points.iter(),
+        info.entry_point_names,
+    )
+    .into_js()
 }
 
 #[wasm_bindgen(js_name = writeSpirv)]

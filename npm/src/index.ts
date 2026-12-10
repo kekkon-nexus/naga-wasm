@@ -16,6 +16,7 @@ import type {
 export { default as init } from "./wasm/naga.js";
 export type {
 	EntryPointReflection,
+	EntryPointSelection,
 	GlslOutput,
 	GlslParseOptions,
 	GlslReflection,

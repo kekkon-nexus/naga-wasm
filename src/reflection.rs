@@ -147,14 +147,12 @@ pub struct EntryPointOutput {
 }
 
 impl EntryPointOutput {
-    pub fn new<E: std::fmt::Display>(
+    pub fn new<'a, E: std::fmt::Display>(
         code: String,
-        module: &upstream::Module,
+        entry_points: impl Iterator<Item = &'a upstream::EntryPoint>,
         names: Vec<Result<String, E>>,
     ) -> Self {
-        let entry_points = module
-            .entry_points
-            .iter()
+        let entry_points = entry_points
             .zip(names)
             .map(|(entry_point, name)| {
                 let name = match name {

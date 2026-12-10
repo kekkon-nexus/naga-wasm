@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import {
 	type GlslWriteOptions,
+	type HlslWriteOptions,
 	NagaError,
 	parseGlsl,
 	parseSpirv,
@@ -155,7 +156,7 @@ describe("writer flags", () => {
 
 describe("writer options", () => {
 	const compute = parseWgsl(
-		"var<workgroup> data: array<f32, 4>;\n@compute @workgroup_size(4) fn main(@builtin(local_invocation_index) i: u32) { data[i] = 1.0; }",
+		"var<workgroup> data: array<f32, 4>;\n@group(0) @binding(0) var<storage, read_write> out: array<f32>;\n@compute @workgroup_size(4) fn main(@builtin(local_invocation_index) i: u32) { data[i] = 1.0; for (var j = 0u; j < i; j++) { out[j] = data[j]; } }",
 	);
 	const computeInfo = validate(compute);
 
@@ -181,6 +182,36 @@ describe("writer options", () => {
 				multiview: 2,
 			}).code,
 		).toContain("#extension GL_EXT_multiview : require");
+	});
+
+	it("selects one hlsl entry point", () => {
+		const module = parseWgsl(triangle);
+		const { code, reflection } = writeHlsl(module, validate(module), {
+			stage: "vertex",
+			entryPoint: "vs_main",
+		});
+		expect(code).not.toContain("fs_main");
+		expect(Object.keys(reflection.entryPoints)).toEqual(["vs_main"]);
+	});
+
+	it("requires stage with the hlsl entry point", () => {
+		const module = parseWgsl(triangle);
+		expect(() =>
+			writeHlsl(module, validate(module), {
+				entryPoint: "vs_main",
+			} as HlslWriteOptions),
+		).toThrow("stage and entryPoint must be set together");
+	});
+
+	it.each([
+		["zeroInitializeWorkgroupMemory", "GroupMemoryBarrierWithGroupSync"],
+		["restrictIndexing", "min(uint("],
+		["forceLoopBounding", "loop_bound"],
+	] as const)("turns off hlsl %s", (option, text) => {
+		expect(writeHlsl(compute, computeInfo).code).toContain(text);
+		expect(
+			writeHlsl(compute, computeInfo, { [option]: false }).code,
+		).not.toContain(text);
 	});
 });
 
