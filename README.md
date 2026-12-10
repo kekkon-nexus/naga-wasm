@@ -6,8 +6,10 @@
 [naga](https://github.com/gfx-rs/wgpu/tree/trunk/naga), the shader translator
 from wgpu, compiled to WebAssembly for Node and the browser.
 
-Any frontend (WGSL, GLSL, SPIR-V) writes to any backend (WGSL, GLSL, SPIR-V,
-HLSL, MSL).
+- Frontends (parse): WGSL, GLSL, SPIR-V
+- Backends (write): WGSL, GLSL, SPIR-V, HLSL, MSL
+
+Every frontend converts to every backend.
 
 ## Install
 
