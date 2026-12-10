@@ -12,9 +12,9 @@ jobs:
   upstream:
     permissions:
       actions: write
-      checks: write
       contents: write
       pull-requests: write
+      statuses: write
 
     runs-on: ubuntu-latest
 
@@ -52,13 +52,13 @@ jobs:
       - if: steps.dispatch.outputs.id
         id: ci
         run: |
-          gh api -H "X-GitHub-Api-Version: $API_VERSION" "repos/$GITHUB_REPOSITORY/check-runs" -f name=CI -f head_sha="$SHA" -f status=in_progress -f details_url="$URL" --jq '"id=\(.id)"' >> "$GITHUB_OUTPUT"
+          gh api -H "X-GitHub-Api-Version: $API_VERSION" "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f context=CI -f state=pending -f target_url="$URL"
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ steps.pr.outputs.pull-request-head-sha }}
           URL: ${{ steps.dispatch.outputs.url }}
 
-      - if: steps.ci.outputs.id
+      - if: steps.ci.outcome == 'success'
         id: watch
         continue-on-error: true
         run: gh run watch "$RUN" --exit-status > /dev/null
@@ -66,10 +66,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ steps.dispatch.outputs.id }}
 
-      - if: always() && steps.ci.outputs.id
+      - if: always() && steps.ci.outcome == 'success'
         run: |
-          gh api -H "X-GitHub-Api-Version: $API_VERSION" -X PATCH "repos/$GITHUB_REPOSITORY/check-runs/$CHECK" -f status=completed -f conclusion="$CONCLUSION"
+          gh api -H "X-GitHub-Api-Version: $API_VERSION" "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f context=CI -f state="$STATE" -f target_url="$URL"
         env:
           GH_TOKEN: ${{ github.token }}
-          CHECK: ${{ steps.ci.outputs.id }}
-          CONCLUSION: ${{ steps.watch.outcome == 'success' && 'success' || steps.watch.outcome == 'failure' && 'failure' || 'cancelled' }}
+          SHA: ${{ steps.pr.outputs.pull-request-head-sha }}
+          URL: ${{ steps.dispatch.outputs.url }}
+          STATE: ${{ steps.watch.outcome == 'success' && 'success' || steps.watch.outcome == 'failure' && 'failure' || 'error' }}
