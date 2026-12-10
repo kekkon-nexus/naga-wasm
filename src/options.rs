@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::num::NonZeroU32;
 
 use serde::Deserialize;
 use upstream::back::{glsl, hlsl, spv, wgsl};
@@ -24,6 +25,9 @@ export interface GlslWriteOptions {
 	stage: ShaderStage;
 	entryPoint: string;
 	bindingMap?: { group: number; binding: number; slot: number }[];
+	/** @default true */
+	zeroInitializeWorkgroupMemory?: boolean;
+	multiview?: number;
 	flags?: {
 		/** @default true */
 		adjustCoordinateSpace?: boolean;
@@ -115,6 +119,8 @@ pub struct GlslWriteOptions {
     pub stage: Stage,
     pub entry_point: String,
     pub binding_map: Option<Vec<BindingSlot>>,
+    pub zero_initialize_workgroup_memory: Option<bool>,
+    pub multiview: Option<NonZeroU32>,
     pub flags: Option<GlslFlags>,
 }
 

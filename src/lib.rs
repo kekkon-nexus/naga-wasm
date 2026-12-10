@@ -111,6 +111,9 @@ pub fn write_glsl(
         .flags
         .unwrap_or_default()
         .apply(&mut glsl_options.writer_flags);
+    if let Some(value) = options.zero_initialize_workgroup_memory {
+        glsl_options.zero_initialize_workgroup_memory = value;
+    }
     for slot in options.binding_map.unwrap_or_default() {
         glsl_options.binding_map.insert(
             upstream::ResourceBinding {
@@ -129,7 +132,7 @@ pub fn write_glsl(
         &glsl::PipelineOptions {
             shader_stage: options.stage.into(),
             entry_point: options.entry_point,
-            multiview: None,
+            multiview: options.multiview,
         },
         upstream::proc::BoundsCheckPolicies::default(),
     )?
