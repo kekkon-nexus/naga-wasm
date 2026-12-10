@@ -2,16 +2,14 @@
 
 [![npm](https://img.shields.io/npm/v/naga-wasm?logo=npm)](https://www.npmjs.com/package/naga-wasm)
 [![CI](https://github.com/kekkon-nexus/naga-wasm/actions/workflows/ci.yaml/badge.svg)](https://github.com/kekkon-nexus/naga-wasm/actions/workflows/ci.yaml)
-[![node](https://img.shields.io/node/v/naga-wasm?logo=nodedotjs)](https://nodejs.org)
 
-The [naga](https://github.com/gfx-rs/wgpu/tree/trunk/naga) shader translator
-from wgpu, compiled to WebAssembly.
+[naga](https://github.com/gfx-rs/wgpu/tree/trunk/naga), the shader translator
+from wgpu, compiled to WebAssembly for Node and the browser.
 
-Translate between WGSL, GLSL, SPIR-V, HLSL and MSL from JavaScript, in Node or
-the browser, without shelling out to the naga CLI.
+- Frontends (parse): WGSL, GLSL, SPIR-V
+- Backends (write): WGSL, GLSL, SPIR-V, HLSL, MSL
 
-- Frontends: WGSL, GLSL, SPIR-V
-- Backends: WGSL, GLSL, SPIR-V, HLSL, MSL
+Every frontend converts to every backend.
 
 ## Install
 
@@ -19,12 +17,29 @@ the browser, without shelling out to the naga CLI.
 npm install naga-wasm
 ```
 
-## Usage
+In Node the WebAssembly module loads on import. In the browser, call `init()`
+once first:
+
+```ts
+import { init } from "naga-wasm";
+
+await init();
+```
+
+`init()` loads `naga_bg.wasm` next to the module, which Vite and webpack 5
+resolve. The binary is also exported as `naga-wasm/naga_bg.wasm` if you host
+it yourself:
+
+```ts
+await init({ module_or_path: new URL("/naga_bg.wasm", location.href) });
+```
+
+## Translate
 
 ```ts
 import { translate } from "naga-wasm";
 
-const { code } = translate({
+const { code, reflection } = translate({
 	from: "wgsl",
 	to: "glsl",
 	source: wgsl,
@@ -32,28 +47,17 @@ const { code } = translate({
 });
 ```
 
-In Node the WebAssembly module loads on import. In the browser, call `init()`
-once before anything else:
+`parseOptions` holds the frontend's options and `writeOptions` the backend's,
+both listed under [Frontends](#frontends) and [Backends](#backends). Only GLSL
+needs `parseOptions`.
 
-```ts
-import { init, translate } from "naga-wasm";
+`translate` returns what the backend's writer returns: a `string` for WGSL, a
+`Uint32Array` for SPIR-V, and `{ code, reflection }` for GLSL, HLSL and MSL.
 
-await init();
-```
+## Handles
 
-`init()` resolves the binary next to the module, which Vite and webpack 5
-handle. To host it yourself, pass a URL, `Response` or bytes:
-
-```ts
-await init({ module_or_path: new URL("/naga_bg.wasm", location.href) });
-```
-
-The binary is exported as `naga-wasm/naga_bg.wasm`.
-
-### Handles
-
-`translate` is a shortcut for the handle API. Parse once to write several
-outputs:
+`translate` parses, validates and writes in one go. To write one module to
+several targets, use the handles directly:
 
 ```ts
 import { parseWgsl, validate, writeGlsl, writeHlsl } from "naga-wasm";
@@ -65,32 +69,105 @@ const glsl = writeGlsl(module, info, {
 	version: "300 es",
 	stage: "fragment",
 	entryPoint: "fs_main",
-}).code;
-const hlsl = writeHlsl(module, info, { shaderModel: "6_0" }).code;
+});
+const hlsl = writeHlsl(module, info, { shaderModel: "6_0" });
 ```
 
 Handles hold WebAssembly memory. Release them with `using` or `free()`.
 
-| Function                                                                                                                                     | Returns                |
-| -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| `parseWgsl(source)`                                                                                                                          | `Module`               |
-| `parseGlsl(source, { stage, defines? })`                                                                                                     | `Module`               |
-| `parseSpirv(words)`                                                                                                                          | `Module`               |
-| `validate(module)`                                                                                                                           | `ModuleInfo`           |
-| `writeWgsl(module, info, { flags? })`                                                                                                        | `string`               |
-| `writeGlsl(module, info, { version, stage, entryPoint, bindingMap?, zeroInitializeWorkgroupMemory?, multiview?, flags? })`                   | `{ code, reflection }` |
-| `writeHlsl(module, info, { shaderModel?, stage?, entryPoint?, zeroInitializeWorkgroupMemory?, restrictIndexing?, forceLoopBounding? })`      | `{ code, reflection }` |
-| `writeMsl(module, info, { langVersion?, stage?, entryPoint?, zeroInitializeWorkgroupMemory?, forceLoopBounding?, allowAndForcePointSize? })` | `{ code, reflection }` |
-| `writeSpirv(module, info, { langVersion?, flags? })`                                                                                         | `Uint32Array`          |
+### Frontends
 
-`parseSpirv` accepts a `Uint8Array` or `Uint32Array`.
+Each frontend returns a `Module`. `validate(module)` checks it and returns the
+`ModuleInfo` every writer takes alongside it.
 
-### GLSL reflection
+| Function                     | Input                                            |
+| ---------------------------- | ------------------------------------------------ |
+| `parseWgsl(source)`          | WGSL source as a `string`                        |
+| `parseGlsl(source, options)` | GLSL source as a `string`                        |
+| `parseSpirv(words)`          | SPIR-V binary as a `Uint8Array` or `Uint32Array` |
+
+`parseGlsl` options:
+
+| Option    | Effect                                      |
+| --------- | ------------------------------------------- |
+| `stage`   | `"vertex"`, `"fragment"` or `"compute"`     |
+| `defines` | Preprocessor defines as `{ NAME: "value" }` |
+
+### Backends
+
+Options mirror naga's in camelCase and keep naga's defaults. A flag left out
+keeps its default, so `flags: { forcePointSize: true }` only turns that one
+on.
+
+#### `writeWgsl(module, info, options?)`
+
+Returns a `string`.
+
+| Option                | Default | Effect                                      |
+| --------------------- | ------- | ------------------------------------------- |
+| `flags.explicitTypes` | `false` | Annotate every type instead of inferring it |
+
+#### `writeGlsl(module, info, options)`
+
+Returns `{ code, reflection }`.
+
+| Option                          | Default | Effect                                                                      |
+| ------------------------------- | ------- | --------------------------------------------------------------------------- |
+| `version`                       |         | Target version, e.g. `"330"` or `"300 es"`                                  |
+| `stage`, `entryPoint`           |         | The entry point to write; GLSL holds one per output                         |
+| `bindingMap`                    |         | `layout(binding = N)` slots, see [GLSL reflection](#glsl)                   |
+| `zeroInitializeWorkgroupMemory` | `true`  | Zero workgroup variables at the start of compute shaders, as WGSL requires  |
+| `multiview`                     |         | How many views to render to                                                 |
+| `flags.adjustCoordinateSpace`   | `true`  | Flip output Y and extend Z from (0, 1) to (-1, 1)                           |
+| `flags.forcePointSize`          | `false` | Write `gl_PointSize`, needed to draw points                                 |
+| `flags.textureShadowLod`        | `false` | Use `GL_EXT_texture_shadow_lod` for shadow sampling                         |
+| `flags.drawParameters`          | `false` | Use `ARB_shader_draw_parameters` for base vertex, base instance and draw ID |
+| `flags.includeUnusedItems`      | `false` | Keep globals, constants and functions the entry point doesn't use           |
+
+#### `writeHlsl(module, info, options?)`
+
+Returns `{ code, reflection }`.
+
+| Option                          | Default | Effect                                                                     |
+| ------------------------------- | ------- | -------------------------------------------------------------------------- |
+| `shaderModel`                   | `"5_1"` | Target shader model, `"5_0"` to `"6_9"`                                    |
+| `stage`, `entryPoint`           |         | Write only this entry point instead of all of them                         |
+| `zeroInitializeWorkgroupMemory` | `true`  | Zero workgroup variables at the start of compute shaders, as WGSL requires |
+| `restrictIndexing`              | `true`  | Clamp vector, matrix and array indices to their bounds                     |
+| `forceLoopBounding`             | `true`  | Add a counter to every loop so the compiler can't assume it never ends     |
+
+#### `writeMsl(module, info, options?)`
+
+Returns `{ code, reflection }`.
+
+| Option                          | Default  | Effect                                                                     |
+| ------------------------------- | -------- | -------------------------------------------------------------------------- |
+| `langVersion`                   | `[1, 0]` | Target Metal version as `[major, minor]`                                   |
+| `stage`, `entryPoint`           |          | Write only this entry point instead of all of them                         |
+| `zeroInitializeWorkgroupMemory` | `true`   | Zero workgroup variables at the start of compute shaders, as WGSL requires |
+| `forceLoopBounding`             | `true`   | Add a counter to every loop so the compiler can't assume it never ends     |
+| `allowAndForcePointSize`        | `false`  | Write `[[point_size]]` from vertex shaders, needed to draw points          |
+
+#### `writeSpirv(module, info, options?)`
+
+Returns a `Uint32Array`.
+
+| Option                        | Default  | Effect                                                       |
+| ----------------------------- | -------- | ------------------------------------------------------------ |
+| `langVersion`                 | `[1, 0]` | Target SPIR-V version as `[major, minor]`                    |
+| `flags.adjustCoordinateSpace` | `true`   | Flip output Y                                                |
+| `flags.labelVaryings`         | `true`   | Name the input and output locations                          |
+| `flags.clampFragDepth`        | `true`   | Clamp fragment depth output between 0 and 1                  |
+| `flags.forcePointSize`        | `false`  | Write `PointSize` from vertex shaders, needed to draw points |
+| `flags.debug`                 | `false`  | Add debug labels for everything                              |
+
+## Reflection
+
+### GLSL
 
 naga merges each texture and sampler pair into one `sampler2D` and wraps
-uniform buffers in blocks, both with generated names. `writeGlsl` returns
-those names mapped back to their WGSL bindings, so a WebGL host can look up
-uniform locations:
+uniform buffers in blocks, all with generated names. `reflection` maps them
+back to their WGSL bindings, so a WebGL host can look up uniform locations:
 
 ```ts
 const { code, reflection } = writeGlsl(module, info, {
@@ -105,8 +182,7 @@ reflection.uniforms;
 // { Globals_block_0Fragment: { group: 0, binding: 0 } }
 ```
 
-`bindingMap` assigns explicit `layout(binding = N)` slots on GLSL versions
-that support them:
+On GLSL versions with `layout(binding = N)`, `bindingMap` picks the slots:
 
 ```ts
 writeGlsl(module, info, {
@@ -117,41 +193,24 @@ writeGlsl(module, info, {
 });
 ```
 
-### HLSL and MSL reflection
+### HLSL and MSL
 
-`writeHlsl` and `writeMsl` return `{ code, reflection }` where
-`reflection.entryPoints` maps each WGSL entry point to its written name, or to
-an error when naga could not write it:
+`reflection.entryPoints` maps each WGSL entry point to its name in the output,
+or to an error when naga couldn't write it. With `stage` and `entryPoint` set,
+it only holds that one.
 
 ```ts
-const { reflection } = writeMsl(module, info);
-reflection.entryPoints;
+writeMsl(module, info).reflection.entryPoints;
 // { vs_main: { name: "vs_main" }, fs_main: { name: "fs_main" } }
 ```
 
-`translate` returns the same output as the writer for its target.
+## Errors
 
-### Writer flags
-
-`flags` override naga's writer flags one at a time and keep the rest at their
-defaults:
-
-```ts
-writeGlsl(module, info, {
-	version: "300 es",
-	stage: "vertex",
-	entryPoint: "vs_main",
-	flags: { forcePointSize: true },
-});
-```
-
-### Errors
-
-Failures throw a `NagaError` with:
+Failures throw a `NagaError`:
 
 - `kind`: `"parse"`, `"validation"` or `"write"`
-- `message`: a one-line summary
-- `formatted`: naga's full report, including source spans
+- `message`: the first line of naga's report
+- `formatted`: naga's full report, with source spans
 
 ```ts
 import { NagaError, parseWgsl } from "naga-wasm";
@@ -173,9 +232,8 @@ error: expected identifier, found "{"
 
 ## Versioning
 
-The major version follows naga's major version. Minor and patch releases
-belong to this package. The bundled naga version is exported as `nagaVersion`
-and noted in each release.
+The major version follows naga's. Minor and patch releases belong to this
+package. `nagaVersion` exports the bundled naga version.
 
 ## License
 
