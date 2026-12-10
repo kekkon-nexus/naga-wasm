@@ -52,9 +52,14 @@ export type HlslWriteOptions = EntryPointSelection & {
 	forceLoopBounding?: boolean;
 };
 
-export interface MslWriteOptions {
+export type MslWriteOptions = EntryPointSelection & {
 	langVersion?: [major: number, minor: number];
-}
+	/** @default true */
+	zeroInitializeWorkgroupMemory?: boolean;
+	/** @default true */
+	forceLoopBounding?: boolean;
+	allowAndForcePointSize?: boolean;
+};
 
 export interface SpirvWriteOptions {
 	flags?: {
@@ -183,6 +188,11 @@ pub struct HlslWriteOptions {
 #[serde(rename_all = "camelCase")]
 pub struct MslWriteOptions {
     pub lang_version: Option<(u8, u8)>,
+    pub zero_initialize_workgroup_memory: Option<bool>,
+    pub force_loop_bounding: Option<bool>,
+    pub allow_and_force_point_size: Option<bool>,
+    pub stage: Option<Stage>,
+    pub entry_point: Option<String>,
 }
 
 #[derive(Deserialize, Default)]

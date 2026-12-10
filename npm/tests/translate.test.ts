@@ -213,6 +213,33 @@ describe("writer options", () => {
 			writeHlsl(compute, computeInfo, { [option]: false }).code,
 		).not.toContain(text);
 	});
+
+	it("selects one msl entry point", () => {
+		const module = parseWgsl(triangle);
+		const { code, reflection } = writeMsl(module, validate(module), {
+			stage: "vertex",
+			entryPoint: "vs_main",
+		});
+		expect(code).not.toContain("fs_main");
+		expect(Object.keys(reflection.entryPoints)).toEqual(["vs_main"]);
+	});
+
+	it.each([
+		["zeroInitializeWorkgroupMemory", "metal::threadgroup_barrier"],
+		["forceLoopBounding", "loop_bound"],
+	] as const)("turns off msl %s", (option, text) => {
+		expect(writeMsl(compute, computeInfo).code).toContain(text);
+		expect(
+			writeMsl(compute, computeInfo, { [option]: false }).code,
+		).not.toContain(text);
+	});
+
+	it("forces msl point size", () => {
+		const module = parseWgsl(triangle);
+		expect(
+			writeMsl(module, validate(module), { allowAndForcePointSize: true }).code,
+		).toContain("[[point_size]]");
+	});
 });
 
 describe("frontends", () => {

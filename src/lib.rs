@@ -212,15 +212,36 @@ pub fn write_msl(
     if let Some(version) = options.lang_version {
         msl_options.lang_version = version;
     }
+    for (field, value) in [
+        (
+            &mut msl_options.zero_initialize_workgroup_memory,
+            options.zero_initialize_workgroup_memory,
+        ),
+        (
+            &mut msl_options.force_loop_bounding,
+            options.force_loop_bounding,
+        ),
+    ] {
+        if let Some(value) = value {
+            *field = value;
+        }
+    }
+    let pipeline_options = msl::PipelineOptions {
+        entry_point: options::entry_point(options.stage, options.entry_point)?,
+        allow_and_force_point_size: options
+            .allow_and_force_point_size
+            .unwrap_or_default(),
+        ..Default::default()
+    };
     let (code, info) = msl::write_string(
         &module.module,
         &info.0,
         &msl_options,
-        &Default::default(),
+        &pipeline_options,
     )?;
     EntryPointOutput::new(
         code,
-        module.module.entry_points.iter(),
+        selected(&module.module, &pipeline_options.entry_point),
         info.entry_point_names,
     )
     .into_js()
