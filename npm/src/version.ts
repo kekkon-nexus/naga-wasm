@@ -1,1 +1,1 @@
-export const nagaVersion = "30.0.2";
+export const nagaVersion = "31.0.1";
