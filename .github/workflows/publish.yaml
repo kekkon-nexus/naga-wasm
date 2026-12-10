@@ -37,3 +37,26 @@ jobs:
 
       - run: npm install -g npm@latest
       - run: npm publish naga-wasm-*.tgz
+
+  release:
+    needs: [publish]
+
+    permissions:
+      contents: write
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: git-cliff
+
+      # explicit bash turns on pipefail, so a failed git-cliff doesn't publish empty notes
+      - shell: bash
+        run: git-cliff --latest --strip all | gh release create "$GITHUB_REF_NAME" --verify-tag --notes-file -
+        env:
+          GH_TOKEN: ${{ github.token }}
