@@ -240,6 +240,13 @@ describe("writer options", () => {
 			writeMsl(module, validate(module), { allowAndForcePointSize: true }).code,
 		).toContain("[[point_size]]");
 	});
+
+	it("sets the spirv version", () => {
+		const module = parseWgsl(triangle);
+		expect(
+			writeSpirv(module, validate(module), { langVersion: [1, 3] })[1],
+		).toBe(0x00_01_03_00);
+	});
 });
 
 describe("frontends", () => {

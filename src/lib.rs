@@ -256,6 +256,9 @@ pub fn write_spirv(
 ) -> Result<Vec<u32>, JsError> {
     let options: SpirvWriteOptions = self::options(options)?;
     let mut spv_options = spv::Options::default();
+    if let Some(version) = options.lang_version {
+        spv_options.lang_version = version;
+    }
     options
         .flags
         .unwrap_or_default()
