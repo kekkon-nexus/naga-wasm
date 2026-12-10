@@ -36,29 +36,33 @@ describe("backends", () => {
 				version: "300 es",
 				stage: "vertex",
 				entryPoint: "vs_main",
-			}).code,
+			}),
 		).toMatchSnapshot();
 		expect(
 			writeGlsl(module, info, {
 				version: "330",
 				stage: "fragment",
 				entryPoint: "fs_main",
-			}).code,
+			}),
+		).toMatchSnapshot();
+		const textured = parseWgsl(fixture("textured.wgsl"));
+		expect(
+			writeGlsl(textured, validate(textured), {
+				version: "300 es",
+				stage: "fragment",
+				entryPoint: "fs_main",
+			}),
 		).toMatchSnapshot();
 	});
 
 	it("writes hlsl", () => {
-		expect(writeHlsl(module, info).code).toMatchSnapshot();
-		expect(
-			writeHlsl(module, info, { shaderModel: "6_0" }).code,
-		).toMatchSnapshot();
+		expect(writeHlsl(module, info)).toMatchSnapshot();
+		expect(writeHlsl(module, info, { shaderModel: "6_0" })).toMatchSnapshot();
 	});
 
 	it("writes msl", () => {
-		expect(writeMsl(module, info).code).toMatchSnapshot();
-		expect(
-			writeMsl(module, info, { langVersion: [2, 1] }).code,
-		).toMatchSnapshot();
+		expect(writeMsl(module, info)).toMatchSnapshot();
+		expect(writeMsl(module, info, { langVersion: [2, 1] })).toMatchSnapshot();
 	});
 
 	it("writes spirv that parses back", () => {
@@ -80,7 +84,6 @@ describe("glsl reflection", () => {
 			stage: "fragment",
 			entryPoint: "fs_main",
 		});
-		expect(reflection).toMatchSnapshot();
 		for (const name of [
 			...Object.keys(reflection.textures),
 			...Object.keys(reflection.uniforms),
@@ -101,20 +104,6 @@ describe("glsl reflection", () => {
 		});
 		expect(code).toContain("binding = 1) uniform Globals_block_0Fragment");
 		expect(code).toContain("layout(binding = 3) uniform highp sampler2D");
-	});
-});
-
-describe("entry point reflection", () => {
-	const module = parseWgsl(triangle);
-	const info = validate(module);
-
-	it.each([
-		["hlsl", () => writeHlsl(module, info)],
-		["msl", () => writeMsl(module, info)],
-	])("maps %s entry point names", (_, write) => {
-		const { entryPoints } = write().reflection;
-		expect(entryPoints).toHaveProperty("vs_main.name");
-		expect(entryPoints).toHaveProperty("fs_main.name");
 	});
 });
 

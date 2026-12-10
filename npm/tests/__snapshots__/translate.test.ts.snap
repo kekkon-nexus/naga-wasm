@@ -1,7 +1,8 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`backends > writes glsl 1`] = `
-"#version 300 es
+{
+  "code": "#version 300 es
 
 precision highp float;
 precision highp int;
@@ -16,11 +17,19 @@ void main() {
     return;
 }
 
-"
+",
+  "reflection": {
+    "clipDistanceCount": 0,
+    "textures": {},
+    "uniforms": {},
+    "varyings": {},
+  },
+}
 `;
 
 exports[`backends > writes glsl 2`] = `
-"#version 330 core
+{
+  "code": "#version 330 core
 layout(location = 0) out vec4 _fs2p_location0;
 
 void main() {
@@ -28,11 +37,70 @@ void main() {
     return;
 }
 
-"
+",
+  "reflection": {
+    "clipDistanceCount": 0,
+    "textures": {},
+    "uniforms": {},
+    "varyings": {},
+  },
+}
+`;
+
+exports[`backends > writes glsl 3`] = `
+{
+  "code": "#version 300 es
+
+precision highp float;
+precision highp int;
+
+struct Globals {
+    vec4 tint;
+};
+layout(std140) uniform Globals_block_0Fragment { Globals _group_0_binding_0_fs; };
+
+uniform highp sampler2D _group_1_binding_0_fs;
+
+smooth in vec2 _vs2fs_location0;
+layout(location = 0) out vec4 _fs2p_location0;
+
+void main() {
+    vec2 uv = _vs2fs_location0;
+    vec4 _e3 = texture(_group_1_binding_0_fs, vec2(uv));
+    vec4 _e6 = _group_0_binding_0_fs.tint;
+    _fs2p_location0 = (_e3 * _e6);
+    return;
+}
+
+",
+  "reflection": {
+    "clipDistanceCount": 0,
+    "textures": {
+      "_group_1_binding_0_fs": {
+        "sampler": {
+          "binding": 1,
+          "group": 1,
+        },
+        "texture": {
+          "binding": 0,
+          "group": 1,
+        },
+      },
+    },
+    "uniforms": {
+      "Globals_block_0Fragment": {
+        "binding": 0,
+        "group": 0,
+      },
+    },
+    "varyings": {},
+  },
+}
 `;
 
 exports[`backends > writes hlsl 1`] = `
-"float4 vs_main(uint index : SV_VertexID) : SV_Position
+{
+  "code": "float4 vs_main(uint index : SV_VertexID) : SV_Position
 {
     float x = float(asint(asuint(int(index)) - asuint(int(1))));
     float y = float(asint(asuint(asint(asuint(int((index & 1u))) * asuint(int(2)))) - asuint(int(1))));
@@ -43,11 +111,23 @@ float4 fs_main() : SV_Target0
 {
     return float4(1.0, 0.0, 0.0, 1.0);
 }
-"
+",
+  "reflection": {
+    "entryPoints": {
+      "fs_main": {
+        "name": "fs_main",
+      },
+      "vs_main": {
+        "name": "vs_main",
+      },
+    },
+  },
+}
 `;
 
 exports[`backends > writes hlsl 2`] = `
-"float4 vs_main(uint index : SV_VertexID) : SV_Position
+{
+  "code": "float4 vs_main(uint index : SV_VertexID) : SV_Position
 {
     float x = float(asint(asuint(int(index)) - asuint(int(1))));
     float y = float(asint(asuint(asint(asuint(int((index & 1u))) * asuint(int(2)))) - asuint(int(1))));
@@ -58,11 +138,23 @@ float4 fs_main() : SV_Target0
 {
     return float4(1.0, 0.0, 0.0, 1.0);
 }
-"
+",
+  "reflection": {
+    "entryPoints": {
+      "fs_main": {
+        "name": "fs_main",
+      },
+      "vs_main": {
+        "name": "vs_main",
+      },
+    },
+  },
+}
 `;
 
 exports[`backends > writes msl 1`] = `
-"// language: metal1.0
+{
+  "code": "// language: metal1.0
 #include <metal_stdlib>
 #include <simd/simd.h>
 
@@ -90,11 +182,23 @@ fragment fs_mainOutput fs_main(
 ) {
     return fs_mainOutput { metal::float4(1.0, 0.0, 0.0, 1.0) };
 }
-"
+",
+  "reflection": {
+    "entryPoints": {
+      "fs_main": {
+        "name": "fs_main",
+      },
+      "vs_main": {
+        "name": "vs_main",
+      },
+    },
+  },
+}
 `;
 
 exports[`backends > writes msl 2`] = `
-"// language: metal2.1
+{
+  "code": "// language: metal2.1
 #include <metal_stdlib>
 #include <simd/simd.h>
 
@@ -122,7 +226,18 @@ fragment fs_mainOutput fs_main(
 ) {
     return fs_mainOutput { metal::float4(1.0, 0.0, 0.0, 1.0) };
 }
-"
+",
+  "reflection": {
+    "entryPoints": {
+      "fs_main": {
+        "name": "fs_main",
+      },
+      "vs_main": {
+        "name": "vs_main",
+      },
+    },
+  },
+}
 `;
 
 exports[`backends > writes spirv that parses back 1`] = `
@@ -221,31 +336,6 @@ fn main(@location(0) v_color: vec3<f32>) -> FragmentOutput {
     return FragmentOutput(_e7);
 }
 "
-`;
-
-exports[`glsl reflection > maps generated names back to bindings 1`] = `
-{
-  "clipDistanceCount": 0,
-  "textures": {
-    "_group_1_binding_0_fs": {
-      "sampler": {
-        "binding": 1,
-        "group": 1,
-      },
-      "texture": {
-        "binding": 0,
-        "group": 1,
-      },
-    },
-  },
-  "uniforms": {
-    "Globals_block_0Fragment": {
-      "binding": 0,
-      "group": 0,
-    },
-  },
-  "varyings": {},
-}
 `;
 
 exports[`translate > passes frontend options 1`] = `
