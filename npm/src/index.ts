@@ -1,10 +1,13 @@
 import * as wasm from "./wasm/naga.js";
 import type {
+	GlslOutput,
 	GlslParseOptions,
 	GlslWriteOptions,
+	HlslOutput,
 	HlslWriteOptions,
 	Module,
 	ModuleInfo,
+	MslOutput,
 	MslWriteOptions,
 	SpirvWriteOptions,
 	WgslWriteOptions,
@@ -116,19 +119,19 @@ function write(
 	module: Module,
 	info: ModuleInfo,
 	output: TranslateTo,
-): string | Uint32Array {
+): string | Uint32Array | GlslOutput | HlslOutput | MslOutput {
 	switch (output.to) {
 		case "wgsl": {
 			return writeWgsl(module, info, output.options);
 		}
 		case "glsl": {
-			return writeGlsl(module, info, output.options).code;
+			return writeGlsl(module, info, output.options);
 		}
 		case "hlsl": {
-			return writeHlsl(module, info, output.options).code;
+			return writeHlsl(module, info, output.options);
 		}
 		case "msl": {
-			return writeMsl(module, info, output.options).code;
+			return writeMsl(module, info, output.options);
 		}
 		case "spirv": {
 			return writeSpirv(module, info, output.options);
@@ -136,11 +139,14 @@ function write(
 	}
 }
 
+export function translate(input: TranslateInput & { to: "wgsl" }): string;
 export function translate(input: TranslateInput & { to: "spirv" }): Uint32Array;
+export function translate(input: TranslateInput & { to: "glsl" }): GlslOutput;
+export function translate(input: TranslateInput & { to: "hlsl" }): HlslOutput;
+export function translate(input: TranslateInput & { to: "msl" }): MslOutput;
 export function translate(
-	input: TranslateInput & { to: Exclude<TranslateTo["to"], "spirv"> },
-): string;
-export function translate(input: TranslateInput): string | Uint32Array {
+	input: TranslateInput,
+): string | Uint32Array | GlslOutput | HlslOutput | MslOutput {
 	const module = parse(input);
 	try {
 		const info = validate(module);

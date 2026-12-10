@@ -169,8 +169,8 @@ describe("frontends", () => {
 describe("translate", () => {
 	it("matches the handle api", () => {
 		const module = parseWgsl(triangle);
-		expect(translate({ from: "wgsl", to: "hlsl", source: triangle })).toBe(
-			writeHlsl(module, validate(module)).code,
+		expect(translate({ from: "wgsl", to: "hlsl", source: triangle })).toEqual(
+			writeHlsl(module, validate(module)),
 		);
 	});
 
