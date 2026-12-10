@@ -45,6 +45,14 @@ describe("backends", () => {
 				entryPoint: "fs_main",
 			}),
 		).toMatchSnapshot();
+		const textured = parseWgsl(fixture("textured.wgsl"));
+		expect(
+			writeGlsl(textured, validate(textured), {
+				version: "300 es",
+				stage: "fragment",
+				entryPoint: "fs_main",
+			}),
+		).toMatchSnapshot();
 	});
 
 	it("writes hlsl", () => {
@@ -75,9 +83,7 @@ describe("glsl reflection", () => {
 			version: "300 es",
 			stage: "fragment",
 			entryPoint: "fs_main",
-			reflect: true,
 		});
-		expect(reflection).toMatchSnapshot();
 		for (const name of [
 			...Object.keys(reflection.textures),
 			...Object.keys(reflection.uniforms),
@@ -87,7 +93,7 @@ describe("glsl reflection", () => {
 	});
 
 	it("applies the binding map", () => {
-		const code = writeGlsl(module, info, {
+		const { code } = writeGlsl(module, info, {
 			version: "310 es",
 			stage: "fragment",
 			entryPoint: "fs_main",
@@ -101,20 +107,6 @@ describe("glsl reflection", () => {
 	});
 });
 
-describe("entry point reflection", () => {
-	const module = parseWgsl(triangle);
-	const info = validate(module);
-
-	it.each([
-		["hlsl", () => writeHlsl(module, info, { reflect: true })],
-		["msl", () => writeMsl(module, info, { reflect: true })],
-	])("maps %s entry point names", (_, write) => {
-		const { entryPoints } = write().reflection;
-		expect(entryPoints).toHaveProperty("vs_main.name");
-		expect(entryPoints).toHaveProperty("fs_main.name");
-	});
-});
-
 describe("writer flags", () => {
 	const module = parseWgsl(triangle);
 	const info = validate(module);
@@ -124,7 +116,7 @@ describe("writer flags", () => {
 			stage: "vertex",
 			entryPoint: "vs_main",
 			flags,
-		});
+		}).code;
 
 	it("overrides glsl defaults", () => {
 		expect(vertex()).toContain("gl_Position.yz");
@@ -178,7 +170,7 @@ describe("translate", () => {
 	it("matches the handle api", () => {
 		const module = parseWgsl(triangle);
 		expect(translate({ from: "wgsl", to: "hlsl", source: triangle })).toBe(
-			writeHlsl(module, validate(module)),
+			writeHlsl(module, validate(module)).code,
 		);
 	});
 

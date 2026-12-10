@@ -65,23 +65,23 @@ const glsl = writeGlsl(module, info, {
 	version: "300 es",
 	stage: "fragment",
 	entryPoint: "fs_main",
-});
-const hlsl = writeHlsl(module, info, { shaderModel: "6_0" });
+}).code;
+const hlsl = writeHlsl(module, info, { shaderModel: "6_0" }).code;
 ```
 
 Handles hold WebAssembly memory. Release them with `using` or `free()`.
 
-| Function                                                                                 | Returns       |
-| ---------------------------------------------------------------------------------------- | ------------- |
-| `parseWgsl(source)`                                                                      | `Module`      |
-| `parseGlsl(source, { stage, defines? })`                                                 | `Module`      |
-| `parseSpirv(words)`                                                                      | `Module`      |
-| `validate(module)`                                                                       | `ModuleInfo`  |
-| `writeWgsl(module, info, { flags? })`                                                    | `string`      |
-| `writeGlsl(module, info, { version, stage, entryPoint, bindingMap?, flags?, reflect? })` | `string`      |
-| `writeHlsl(module, info, { shaderModel?, reflect? })`                                    | `string`      |
-| `writeMsl(module, info, { langVersion?, reflect? })`                                     | `string`      |
-| `writeSpirv(module, info, { flags? })`                                                   | `Uint32Array` |
+| Function                                                                       | Returns                |
+| ------------------------------------------------------------------------------ | ---------------------- |
+| `parseWgsl(source)`                                                            | `Module`               |
+| `parseGlsl(source, { stage, defines? })`                                       | `Module`               |
+| `parseSpirv(words)`                                                            | `Module`               |
+| `validate(module)`                                                             | `ModuleInfo`           |
+| `writeWgsl(module, info, { flags? })`                                          | `string`               |
+| `writeGlsl(module, info, { version, stage, entryPoint, bindingMap?, flags? })` | `{ code, reflection }` |
+| `writeHlsl(module, info, { shaderModel? })`                                    | `{ code, reflection }` |
+| `writeMsl(module, info, { langVersion? })`                                     | `{ code, reflection }` |
+| `writeSpirv(module, info, { flags? })`                                         | `Uint32Array`          |
 
 `parseSpirv` accepts a `Uint8Array` or `Uint32Array`.
 
@@ -89,15 +89,14 @@ Handles hold WebAssembly memory. Release them with `using` or `free()`.
 
 naga merges each texture and sampler pair into one `sampler2D` and wraps
 uniform buffers in blocks, both with generated names. `writeGlsl` returns
-those names mapped back to their WGSL bindings with `reflect: true`, so a
-WebGL host can look up uniform locations:
+those names mapped back to their WGSL bindings, so a WebGL host can look up
+uniform locations:
 
 ```ts
 const { code, reflection } = writeGlsl(module, info, {
 	version: "300 es",
 	stage: "fragment",
 	entryPoint: "fs_main",
-	reflect: true,
 });
 
 reflection.textures;
@@ -120,19 +119,17 @@ writeGlsl(module, info, {
 
 ### HLSL and MSL reflection
 
-With `reflect: true`, `writeHlsl` and `writeMsl` return `{ code, reflection }`
-where `reflection.entryPoints` maps each WGSL entry point to its written name,
-or to an error when naga could not write it:
+`writeHlsl` and `writeMsl` return `{ code, reflection }` where
+`reflection.entryPoints` maps each WGSL entry point to its written name, or to
+an error when naga could not write it:
 
 ```ts
-const { reflection } = writeMsl(module, info, { reflect: true });
+const { reflection } = writeMsl(module, info);
 reflection.entryPoints;
 // { vs_main: { name: "vs_main" }, fs_main: { name: "fs_main" } }
 ```
 
-`reflect` is deprecated on all three writers because `{ code, reflection }`
-becomes the default return in the next major. `translate` always returns only
-the code.
+`translate` returns only the code.
 
 ### Writer flags
 

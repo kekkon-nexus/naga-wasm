@@ -96,7 +96,7 @@ pub fn write_wgsl(
     Ok(wgsl::write_string(&module.module, &info.0, flags)?)
 }
 
-#[wasm_bindgen(js_name = writeGlsl, unchecked_return_type = "string | GlslOutput")]
+#[wasm_bindgen(js_name = writeGlsl, unchecked_return_type = "GlslOutput")]
 pub fn write_glsl(
     module: &Module,
     info: &ModuleInfo,
@@ -134,14 +134,10 @@ pub fn write_glsl(
         upstream::proc::BoundsCheckPolicies::default(),
     )?
     .write()?;
-    if options.reflect.unwrap_or_default() {
-        GlslOutput::new(code, &module.module, reflection).into_js()
-    } else {
-        Ok(code.into())
-    }
+    GlslOutput::new(code, &module.module, reflection).into_js()
 }
 
-#[wasm_bindgen(js_name = writeHlsl, unchecked_return_type = "string | HlslOutput")]
+#[wasm_bindgen(js_name = writeHlsl, unchecked_return_type = "HlslOutput")]
 pub fn write_hlsl(
     module: &Module,
     info: &ModuleInfo,
@@ -157,19 +153,11 @@ pub fn write_hlsl(
     let reflection =
         hlsl::Writer::new(&mut code, &hlsl_options, &Default::default())
             .write(&module.module, &info.0, None)?;
-    if options.reflect.unwrap_or_default() {
-        EntryPointOutput::new(
-            code,
-            &module.module,
-            reflection.entry_point_names,
-        )
+    EntryPointOutput::new(code, &module.module, reflection.entry_point_names)
         .into_js()
-    } else {
-        Ok(code.into())
-    }
 }
 
-#[wasm_bindgen(js_name = writeMsl, unchecked_return_type = "string | MslOutput")]
+#[wasm_bindgen(js_name = writeMsl, unchecked_return_type = "MslOutput")]
 pub fn write_msl(
     module: &Module,
     info: &ModuleInfo,
@@ -187,12 +175,8 @@ pub fn write_msl(
         &msl_options,
         &Default::default(),
     )?;
-    if options.reflect.unwrap_or_default() {
-        EntryPointOutput::new(code, &module.module, info.entry_point_names)
-            .into_js()
-    } else {
-        Ok(code.into())
-    }
+    EntryPointOutput::new(code, &module.module, info.entry_point_names)
+        .into_js()
 }
 
 #[wasm_bindgen(js_name = writeSpirv)]
