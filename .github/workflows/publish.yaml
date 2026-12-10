@@ -57,6 +57,6 @@ jobs:
 
       # explicit bash turns on pipefail, so a failed git-cliff doesn't publish empty notes
       - shell: bash
-        run: git-cliff --latest --strip all | gh release create "$GITHUB_REF_NAME" --verify-tag --notes-file -
+        run: git-cliff --latest --strip all | gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --verify-tag --notes-file -
         env:
           GH_TOKEN: ${{ github.token }}
