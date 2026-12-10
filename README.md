@@ -81,7 +81,7 @@ Handles hold WebAssembly memory. Release them with `using` or `free()`.
 | `writeGlsl(module, info, { version, stage, entryPoint, bindingMap?, zeroInitializeWorkgroupMemory?, multiview?, flags? })`                   | `{ code, reflection }` |
 | `writeHlsl(module, info, { shaderModel?, stage?, entryPoint?, zeroInitializeWorkgroupMemory?, restrictIndexing?, forceLoopBounding? })`      | `{ code, reflection }` |
 | `writeMsl(module, info, { langVersion?, stage?, entryPoint?, zeroInitializeWorkgroupMemory?, forceLoopBounding?, allowAndForcePointSize? })` | `{ code, reflection }` |
-| `writeSpirv(module, info, { flags? })`                                                                                                       | `Uint32Array`          |
+| `writeSpirv(module, info, { langVersion?, flags? })`                                                                                         | `Uint32Array`          |
 
 `parseSpirv` accepts a `Uint8Array` or `Uint32Array`.
 

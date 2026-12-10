@@ -62,6 +62,8 @@ export type MslWriteOptions = EntryPointSelection & {
 };
 
 export interface SpirvWriteOptions {
+	/** @default [1, 0] */
+	langVersion?: [major: number, minor: number];
 	flags?: {
 		/** @default true */
 		adjustCoordinateSpace?: boolean;
@@ -196,7 +198,9 @@ pub struct MslWriteOptions {
 }
 
 #[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
 pub struct SpirvWriteOptions {
+    pub lang_version: Option<(u8, u8)>,
     pub flags: Option<SpirvFlags>,
 }
 
