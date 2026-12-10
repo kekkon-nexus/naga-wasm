@@ -28,7 +28,7 @@ const { code } = translate({
 	from: "wgsl",
 	to: "glsl",
 	source: wgsl,
-	write: { version: "300 es", stage: "fragment", entryPoint: "main" },
+	writeOptions: { version: "300 es", stage: "fragment", entryPoint: "main" },
 });
 ```
 

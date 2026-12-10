@@ -89,15 +89,15 @@ export function parseSpirv(words: Uint8Array | Uint32Array): Module {
 
 type TranslateFrom =
 	| { from: "wgsl"; source: string }
-	| { from: "glsl"; source: string; parse: GlslParseOptions }
+	| { from: "glsl"; source: string; parseOptions: GlslParseOptions }
 	| { from: "spirv"; source: Uint8Array | Uint32Array };
 
 type TranslateTo =
-	| { to: "wgsl"; write?: WgslWriteOptions }
-	| { to: "spirv"; write?: SpirvWriteOptions }
-	| { to: "glsl"; write: GlslWriteOptions }
-	| { to: "hlsl"; write?: HlslWriteOptions }
-	| { to: "msl"; write?: MslWriteOptions };
+	| { to: "wgsl"; writeOptions?: WgslWriteOptions }
+	| { to: "spirv"; writeOptions?: SpirvWriteOptions }
+	| { to: "glsl"; writeOptions: GlslWriteOptions }
+	| { to: "hlsl"; writeOptions?: HlslWriteOptions }
+	| { to: "msl"; writeOptions?: MslWriteOptions };
 
 export type TranslateInput = TranslateFrom & TranslateTo;
 
@@ -107,7 +107,7 @@ function parse(input: TranslateFrom): Module {
 			return parseWgsl(input.source);
 		}
 		case "glsl": {
-			return parseGlsl(input.source, input.parse);
+			return parseGlsl(input.source, input.parseOptions);
 		}
 		case "spirv": {
 			return parseSpirv(input.source);
@@ -122,19 +122,19 @@ function write(
 ): string | Uint32Array | GlslOutput | HlslOutput | MslOutput {
 	switch (output.to) {
 		case "wgsl": {
-			return writeWgsl(module, info, output.write);
+			return writeWgsl(module, info, output.writeOptions);
 		}
 		case "glsl": {
-			return writeGlsl(module, info, output.write);
+			return writeGlsl(module, info, output.writeOptions);
 		}
 		case "hlsl": {
-			return writeHlsl(module, info, output.write);
+			return writeHlsl(module, info, output.writeOptions);
 		}
 		case "msl": {
-			return writeMsl(module, info, output.write);
+			return writeMsl(module, info, output.writeOptions);
 		}
 		case "spirv": {
-			return writeSpirv(module, info, output.write);
+			return writeSpirv(module, info, output.writeOptions);
 		}
 	}
 }
